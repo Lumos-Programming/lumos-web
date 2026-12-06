@@ -6,7 +6,7 @@ import type {
   EnrollmentRecord,
 } from "@/types/profile";
 import { FieldValue } from "firebase-admin/firestore";
-import { isISODateString } from "@/lib/date";
+import { getCurrentFiscalYear, isISODateString } from "@/lib/date";
 
 export const PUBLIC_IMAGE_OPTIONS = [
   "face",
@@ -541,7 +541,7 @@ export function profileToMember(
     name: displayName,
     role: data.role ?? "",
     department: v.faculty === "public" ? currentFaculty : "",
-    year: data.yearByFiscal?.[String(new Date().getFullYear())] ?? "",
+    year: data.yearByFiscal?.[String(getCurrentFiscalYear())] ?? "",
     bio: v.bio === "public" ? data.bio : "",
     publicImage: resolvePublicImage(discordId, data),
     social: Object.keys(social).length > 0 ? social : undefined,
@@ -613,7 +613,7 @@ export function profileToMemberInternal(
     name: displayName,
     role: data.role ?? "",
     department: v.faculty !== "private" ? currentFaculty : "",
-    year: data.yearByFiscal?.[String(new Date().getFullYear())] ?? "",
+    year: data.yearByFiscal?.[String(getCurrentFiscalYear())] ?? "",
     bio: v.bio !== "private" ? data.bio : "",
     publicImage: data.faceImage || DEFAULT_AVATAR,
     faceImage: data.faceImage || undefined,

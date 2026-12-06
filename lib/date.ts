@@ -87,6 +87,15 @@ export function getJstToday(now: Date = new Date()): JstToday {
 }
 
 /**
+ * JST 基準の現在の年度（4月始まり）。1〜3月は前年を返す。
+ * 学年（yearByFiscal）のキーはこの年度で保存・参照する。
+ */
+export function getCurrentFiscalYear(now: Date = new Date()): number {
+  const { year, month } = getJstToday(now);
+  return month >= 4 ? year : year - 1;
+}
+
+/**
  * 誕生日（YYYY-MM-DD）が JST の今日かどうか。
  */
 export function isBirthdayToday(

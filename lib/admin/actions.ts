@@ -1,6 +1,7 @@
 "use server";
 
 import { isAdmin } from "@/lib/auth";
+import { getCurrentFiscalYear } from "@/lib/date";
 import { getGuildMembers, type DiscordGuildMember } from "@/lib/discord-guild";
 import { getMemberRegistrationStatus } from "@/lib/members";
 import { getDb } from "@/lib/firebase";
@@ -166,7 +167,7 @@ export async function getAdminMembers(): Promise<AdminMemberRow[]> {
 
   const db = getDb();
   const snap = await db.collection("members").get();
-  const currentYear = String(new Date().getFullYear());
+  const currentYear = String(getCurrentFiscalYear());
 
   return (
     snap.docs
@@ -254,7 +255,7 @@ export async function syncAllMemberDiscordRoles(): Promise<SyncRolesResult> {
     details: [],
   };
 
-  const currentYear = String(new Date().getFullYear());
+  const currentYear = String(getCurrentFiscalYear());
   const targets = snap.docs.filter((doc) => doc.data().optedOut !== true);
   result.total = targets.length;
 

@@ -8,6 +8,7 @@ import {
   useMemo,
   type ChangeEvent,
 } from "react";
+import { getCurrentFiscalYear } from "@/lib/date";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { toast } from "@/hooks/use-toast";
@@ -223,7 +224,7 @@ export default function OnboardingForm({
             nickname: data.nickname ?? "",
             memberType: data.memberType || cache.memberType || "",
             schoolYear:
-              data.yearByFiscal?.[String(new Date().getFullYear())] ||
+              data.yearByFiscal?.[String(getCurrentFiscalYear())] ||
               cache.schoolYear ||
               "",
             faculty: currentEnrollment?.faculty || cache.faculty || "",
@@ -518,7 +519,7 @@ export default function OnboardingForm({
           memberType: data.memberType,
           ...(data.studentId ? { studentId: data.studentId } : {}),
           yearByFiscal: data.schoolYear
-            ? { [String(new Date().getFullYear())]: data.schoolYear }
+            ? { [String(getCurrentFiscalYear())]: data.schoolYear }
             : undefined,
           currentOrg: data.currentOrg,
           enrollments,
