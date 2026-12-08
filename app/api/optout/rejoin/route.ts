@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentFiscalYear } from "@/lib/date";
 import { auth } from "@/lib/auth";
 import { deleteOptoutSubmission } from "@/lib/discord-optout";
 import { getMember, markMemberRejoined } from "@/lib/members";
@@ -42,7 +43,7 @@ export async function POST() {
   // 退会者ロール削除 + 通常ロール付与 (fire-and-forget)
   if (member) {
     syncMemberDiscordRoles(discordId, {
-      year: member.yearByFiscal?.[String(new Date().getFullYear())],
+      year: member.yearByFiscal?.[String(getCurrentFiscalYear())],
       faculty: member.enrollments?.find((e) => e.isCurrent)?.faculty,
       memberType: member.memberType,
     }).catch((e) => {

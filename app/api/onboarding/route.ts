@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentFiscalYear } from "@/lib/date";
 import { auth } from "@/lib/auth";
 import { getMember, updateMember, isOnboardingComplete } from "@/lib/members";
 import {
@@ -104,7 +105,7 @@ export async function POST() {
     });
 
     syncMemberDiscordRoles(session.user.id, {
-      year: updatedMember.yearByFiscal?.[String(new Date().getFullYear())],
+      year: updatedMember.yearByFiscal?.[String(getCurrentFiscalYear())],
       faculty: updatedMember.enrollments?.find((e) => e.isCurrent)?.faculty,
       memberType: updatedMember.memberType,
     }).catch((e) => {

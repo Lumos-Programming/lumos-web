@@ -14,7 +14,7 @@ import { SnsChipsSection } from "@/components/sns-chips";
 import { getRingColorClass } from "@/types/member";
 import { Cake } from "lucide-react";
 import type { Member } from "@/types/member";
-import { formatBirthDate } from "@/lib/date";
+import { formatBirthDate, getCurrentFiscalYear } from "@/lib/date";
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -178,7 +178,7 @@ export default async function ProfilePage() {
                     学年
                   </p>
                   <p className="text-sm font-medium mt-0.5">
-                    {member.yearByFiscal?.[String(new Date().getFullYear())] ||
+                    {member.yearByFiscal?.[String(getCurrentFiscalYear())] ||
                       "未設定"}
                   </p>
                 </div>

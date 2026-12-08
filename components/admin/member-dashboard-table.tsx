@@ -3,6 +3,22 @@
 import { useState, useMemo } from "react";
 import type { AdminMemberRow } from "@/lib/admin/actions";
 import {
+  EMPTY_FILTERS,
+  MEMBER_TYPE_OPTIONS,
+  filterMembers,
+  getActiveFilters,
+  getFacultyFilterOptions,
+  getMemberStatus,
+  getStatusFilterOptions,
+  getStatusLabel,
+  getYearFilterOptions,
+  updateFacet,
+  type Facet,
+  type FacetKey,
+  type MemberFilters,
+} from "@/lib/admin/member-filter";
+import { FacetedFilter } from "@/components/admin/faceted-filter";
+import {
   Table,
   TableBody,
   TableCell,
@@ -22,7 +38,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 
 type ColumnDef = {
   id: string;
@@ -163,14 +179,18 @@ const COLUMNS: ColumnDef[] = [
     label: "ステータス",
     defaultVisible: true,
     render: (r) => {
-      if (r.optedOut) return <Badge variant="destructive">退会済</Badge>;
-      if (r.onboardingCompleted)
+      // ステータスフィルタと同じ判定を使い、表示と絞り込みを一致させる
+      const status = getMemberStatus(r);
+      const label = getStatusLabel(status);
+      if (status === "optedOut")
+        return <Badge variant="destructive">{label}</Badge>;
+      if (status === "registered")
         return (
           <Badge className="bg-blue-100 text-blue-700 border-blue-200">
-            登録済
+            {label}
           </Badge>
         );
-      return <Badge variant="outline">未完了</Badge>;
+      return <Badge variant="outline">{label}</Badge>;
     },
   },
   {
@@ -188,8 +208,6 @@ const COLUMNS: ColumnDef[] = [
   },
 ];
 
-const MEMBER_TYPES = ["学部生", "院生", "その他", "卒業生"] as const;
-
 // 各タブで独立して機能するフィルターパネル
 function FilterPanel({
   members,
@@ -200,52 +218,88 @@ function FilterPanel({
   visibleColumns: Set<string>;
   onToggleColumn: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
-  // 空 = すべての種別を表示、選択あり = 選択した種別のみ表示
-  const [typeFilter, setTypeFilter] = useState<Set<string>>(
-    () => new Set<string>(),
+  // 検索語と各カテゴリの選択は、この1つの state にまとめて持つ
+  const [filters, setFilters] = useState<MemberFilters>(EMPTY_FILTERS);
+
+  // カテゴリの並び順がボタンと適用中チップの並び順になる
+  const facets = useMemo<Facet[]>(() => {
+    const statusOptions = getStatusFilterOptions(members);
+    return [
+      { key: "types", title: "種別", options: MEMBER_TYPE_OPTIONS },
+      {
+        key: "years",
+        title: "学年",
+        // 選択中の種別で選べる学年だけを出す
+        options: getYearFilterOptions(members, filters.types),
+      },
+      {
+        key: "faculties",
+        title: "学部/学府",
+        options: getFacultyFilterOptions(members),
+      },
+      // 選択肢が1つ以下（退会済タブ）なら絞り込む意味がないので出さない
+      ...(statusOptions.length > 1
+        ? [
+            {
+              key: "statuses" as const,
+              title: "ステータス",
+              options: statusOptions,
+            },
+          ]
+        : []),
+    ];
+  }, [members, filters.types]);
+
+  const filtered = useMemo(
+    () => filterMembers(members, filters),
+    [members, filters],
   );
+  const activeFilters = getActiveFilters(filters, facets);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return members.filter((m) => {
-      if (typeFilter.size > 0 && !typeFilter.has(m.memberType ?? "")) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        `${m.lastName}${m.firstName}`.includes(q) ||
-        m.nickname.toLowerCase().includes(q) ||
-        m.discordUsername.toLowerCase().includes(q) ||
-        (m.discordHandle ?? "").toLowerCase().includes(q) ||
-        m.studentId.includes(q)
-      );
-    });
-  }, [members, query, typeFilter]);
+  function setFacet(key: FacetKey, values: ReadonlySet<string>) {
+    setFilters((prev) => updateFacet(prev, key, values, members));
+  }
 
-  const visibleCols = COLUMNS.filter((c) => visibleColumns.has(c.id));
-
-  function toggleType(t: string) {
-    setTypeFilter((prev) => {
-      const next = new Set(prev);
-      if (next.has(t)) next.delete(t);
-      else next.add(t);
-      return next;
+  function removeFilter(key: FacetKey, value: string) {
+    setFilters((prev) => {
+      const next = new Set(prev[key]);
+      next.delete(value);
+      return updateFacet(prev, key, next, members);
     });
   }
+
+  // 検索語は検索ボックスで見えているので残し、カテゴリの選択だけを外す
+  function clearFacets() {
+    setFilters((prev) => ({ ...EMPTY_FILTERS, query: prev.query }));
+  }
+
+  const visibleCols = COLUMNS.filter((c) => visibleColumns.has(c.id));
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Input
           placeholder="氏名・Discord・学籍番号で検索"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="max-w-sm"
+          aria-label="氏名・Discord・学籍番号で検索"
+          value={filters.query}
+          onChange={(e) => {
+            const query = e.target.value;
+            setFilters((prev) => ({ ...prev, query }));
+          }}
+          className="h-8 w-full sm:w-64"
         />
+        {facets.map((facet) => (
+          <FacetedFilter
+            key={facet.key}
+            title={facet.title}
+            options={facet.options}
+            selected={filters[facet.key]}
+            onChange={(next) => setFacet(facet.key, next)}
+          />
+        ))}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-1">
+            <Button variant="outline" size="sm" className="h-8 gap-1">
               <SlidersHorizontal className="h-4 w-4" />
               カラム
             </Button>
@@ -264,35 +318,45 @@ function FilterPanel({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <span className="text-sm text-muted-foreground">
+        <span className="text-sm text-muted-foreground" aria-live="polite">
           {filtered.length} / {members.length} 件
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
-        <span className="text-xs text-muted-foreground">種別</span>
-        {MEMBER_TYPES.map((t) => (
-          <button
-            key={t}
-            onClick={() => toggleType(t)}
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors cursor-pointer ${
-              typeFilter.has(t)
-                ? "bg-foreground text-background border-foreground"
-                : "border-dashed text-muted-foreground hover:text-foreground"
-            }`}
+      {activeFilters.length > 0 && (
+        <div
+          role="group"
+          aria-label="適用中のフィルター"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {activeFilters.map((f) => (
+            <Badge
+              key={`${f.key}:${f.value}`}
+              variant="secondary"
+              className="gap-1 pr-1 font-normal"
+            >
+              <span className="text-muted-foreground">{f.title}:</span>
+              {f.label}
+              <button
+                type="button"
+                onClick={() => removeFilter(f.key, f.value)}
+                aria-label={`${f.title}「${f.label}」の絞り込みを解除`}
+                className="rounded-sm p-0.5 hover:bg-muted-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            onClick={clearFacets}
           >
-            {t}
-          </button>
-        ))}
-        {typeFilter.size > 0 && (
-          <button
-            onClick={() => setTypeFilter(new Set())}
-            className="text-xs text-muted-foreground hover:text-foreground underline ml-1"
-          >
-            解除
-          </button>
-        )}
-      </div>
+            すべてクリア
+          </Button>
+        </div>
+      )}
 
       <div className="rounded-md border overflow-x-auto">
         <Table>
