@@ -4,11 +4,11 @@ import { useState, useMemo } from "react";
 import type { AdminMemberRow } from "@/lib/admin/actions";
 import {
   EMPTY_FILTERS,
-  MEMBER_TYPE_OPTIONS,
   filterMembers,
   getActiveFilters,
   getFacultyFilterOptions,
   getMemberStatus,
+  getMemberTypeFilterOptions,
   getStatusFilterOptions,
   getStatusLabel,
   getYearFilterOptions,
@@ -225,7 +225,11 @@ function FilterPanel({
   const facets = useMemo<Facet[]>(() => {
     const statusOptions = getStatusFilterOptions(members);
     return [
-      { key: "types", title: "種別", options: MEMBER_TYPE_OPTIONS },
+      {
+        key: "types",
+        title: "種別",
+        options: getMemberTypeFilterOptions(members),
+      },
       {
         key: "years",
         title: "学年",

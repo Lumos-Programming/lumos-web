@@ -54,11 +54,6 @@ export const EMPTY_FILTERS: MemberFilters = {
   statuses: new Set(),
 };
 
-export const MEMBER_TYPE_OPTIONS: FilterOption[] = MEMBER_TYPES.map((t) => ({
-  value: t,
-  label: t,
-}));
-
 export function getMemberStatus(m: AdminMemberRow): MemberStatus {
   if (m.optedOut) return "optedOut";
   return m.onboardingCompleted ? "registered" : "incomplete";
@@ -111,6 +106,15 @@ function buildOptions(
   ];
 }
 
+export function getMemberTypeFilterOptions(
+  members: readonly AdminMemberRow[],
+): FilterOption[] {
+  return buildOptions(
+    MEMBER_TYPES,
+    members.map((m) => m.memberType),
+  );
+}
+
 /**
  * 学年フィルタの選択肢。種別が選ばれていれば、その種別の学年と、
  * その種別のメンバーが持つ想定外の値・未設定だけを出す。
@@ -122,7 +126,7 @@ export function getYearFilterOptions(
   const scoped =
     types.size === 0
       ? members
-      : members.filter((m) => types.has(m.memberType ?? ""));
+      : members.filter((m) => types.has(m.memberType || UNSET));
   return buildOptions(
     getYearsForMemberTypes(types),
     scoped.map((m) => m.year),
@@ -211,7 +215,7 @@ export function filterMembers(
   const q = query.trim().toLowerCase();
   return members.filter(
     (m) =>
-      matchesChips(types, m.memberType ?? "") &&
+      matchesChips(types, m.memberType || UNSET) &&
       matchesChips(years, m.year || UNSET) &&
       matchesChips(faculties, m.faculty || UNSET) &&
       matchesChips(statuses, getMemberStatus(m)) &&

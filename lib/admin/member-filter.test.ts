@@ -7,6 +7,7 @@ import {
   getActiveFilters,
   getFacultyFilterOptions,
   getMemberStatus,
+  getMemberTypeFilterOptions,
   getStatusFilterOptions,
   getYearFilterOptions,
   getYearsForMemberTypes,
@@ -83,6 +84,25 @@ describe("getYearFilterOptions", () => {
   });
 });
 
+describe("getMemberTypeFilterOptions", () => {
+  it("lists only the known types when every member has one", () => {
+    const options = getMemberTypeFilterOptions([row({ memberType: "院生" })]);
+    expect(options.map((o) => o.value)).toEqual([
+      "学部生",
+      "院生",
+      "その他",
+      "卒業生",
+    ]);
+  });
+
+  it("adds 未設定 when some member has no type", () => {
+    for (const memberType of [undefined, ""]) {
+      const options = getMemberTypeFilterOptions([row({ memberType })]);
+      expect(options.at(-1)).toEqual({ value: UNSET, label: "未設定" });
+    }
+  });
+});
+
 describe("filterMembers", () => {
   const members = [
     row({ discordId: "a", memberType: "学部生", year: "学部1年" }),
@@ -107,6 +127,20 @@ describe("filterMembers", () => {
   it("matches members without a grade via 未設定", () => {
     const years = new Set([UNSET]);
     expect(ids(filterMembers(members, { ...empty, years }))).toEqual(["d"]);
+  });
+
+  it("matches members without a type via 未設定", () => {
+    const untyped = [
+      ...members,
+      row({ discordId: "e", memberType: undefined }),
+      row({ discordId: "f", memberType: "" }),
+    ];
+    const types = new Set(["院生", UNSET]);
+    expect(ids(filterMembers(untyped, { ...empty, types }))).toEqual([
+      "c",
+      "e",
+      "f",
+    ]);
   });
 
   it("requires every category to match (AND across categories)", () => {
@@ -272,6 +306,17 @@ describe("getYearFilterOptions with selected types", () => {
       "学部4年",
       "研究生",
     ]);
+  });
+
+  it("offers only the grades held by members without a type for 未設定", () => {
+    const untyped = [
+      ...members,
+      row({ memberType: undefined, year: "学部1年" }),
+      row({ memberType: "", year: undefined }),
+    ];
+    expect(
+      getYearFilterOptions(untyped, new Set([UNSET])).map((o) => o.value),
+    ).toEqual(["学部1年", UNSET]);
   });
 
   it("offers 未設定 for alumni", () => {
