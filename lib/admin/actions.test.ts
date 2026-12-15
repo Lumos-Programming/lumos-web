@@ -50,3 +50,30 @@ describe("getAdminMembers year", () => {
     expect(row.year).toBe("学部2年");
   });
 });
+
+// 公開設定の画面で、非公開は「自分だけが閲覧できます」と説明している
+describe("getAdminMembers gender", () => {
+  async function genderOf(data: Record<string, unknown>) {
+    await db().collection("members").doc("alice").set(data);
+    const [row] = await getAdminMembers();
+    return row.gender;
+  }
+
+  it("returns the gender when it is visible to members", async () => {
+    expect(
+      await genderOf({ gender: "女性", visibility: { gender: "internal" } }),
+    ).toBe("女性");
+  });
+
+  it("does not expose a gender the member made private", async () => {
+    expect(
+      await genderOf({ gender: "女性", visibility: { gender: "private" } }),
+    ).toBe("非公開");
+  });
+
+  it("keeps an empty gender as unset even when private", async () => {
+    expect(
+      await genderOf({ gender: "", visibility: { gender: "private" } }),
+    ).toBeFalsy();
+  });
+});

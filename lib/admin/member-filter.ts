@@ -1,5 +1,7 @@
+import { ALL_PRESET_TAGS } from "@/types/interests";
 import {
   FACULTIES,
+  GENDER_OPTIONS,
   GRADUATE_SCHOOLS,
   MEMBER_TYPES,
   SCHOOL_YEARS,
@@ -21,6 +23,13 @@ const STATUS_LABELS: Record<MemberStatus, string> = {
   optedOut: "退会済",
 };
 
+export type LineStatus = "linked" | "unlinked";
+
+const LINE_STATUS_LABELS: Record<LineStatus, string> = {
+  linked: "連携済",
+  unlinked: "未連携",
+};
+
 export type MemberFilters = {
   query: string;
   // 各カテゴリとも 空 = 絞り込まない。UNSET で未設定を選ぶ
@@ -28,6 +37,9 @@ export type MemberFilters = {
   years: ReadonlySet<string>;
   faculties: ReadonlySet<string>;
   statuses: ReadonlySet<string>;
+  interests: ReadonlySet<string>;
+  line: ReadonlySet<string>;
+  genders: ReadonlySet<string>;
 };
 
 /** チップで絞り込むカテゴリ（検索語以外） */
@@ -52,6 +64,9 @@ export const EMPTY_FILTERS: MemberFilters = {
   years: new Set(),
   faculties: new Set(),
   statuses: new Set(),
+  interests: new Set(),
+  line: new Set(),
+  genders: new Set(),
 };
 
 export function getMemberStatus(m: AdminMemberRow): MemberStatus {
@@ -61,6 +76,10 @@ export function getMemberStatus(m: AdminMemberRow): MemberStatus {
 
 export function getStatusLabel(status: MemberStatus): string {
   return STATUS_LABELS[status];
+}
+
+function getLineStatus(m: AdminMemberRow): LineStatus {
+  return m.hasLine ? "linked" : "unlinked";
 }
 
 function isMemberType(value: string): value is MemberType {
@@ -142,6 +161,38 @@ export function getFacultyFilterOptions(
   );
 }
 
+export function getGenderFilterOptions(
+  members: readonly AdminMemberRow[],
+): FilterOption[] {
+  return buildOptions(
+    GENDER_OPTIONS,
+    members.map((m) => m.gender),
+  );
+}
+
+/** プリセットのタグは数が多いため、誰かが登録しているタグだけを出す */
+export function getInterestFilterOptions(
+  members: readonly AdminMemberRow[],
+): FilterOption[] {
+  const used = new Set(members.flatMap((m) => m.interests));
+  return buildOptions(
+    [...ALL_PRESET_TAGS].filter((t) => used.has(t)),
+    members.flatMap((m) =>
+      m.interests.length > 0 ? m.interests : [undefined],
+    ),
+  );
+}
+
+/** データに存在する連携状態だけを固定順で返す */
+export function getLineFilterOptions(
+  members: readonly AdminMemberRow[],
+): FilterOption[] {
+  const present = new Set(members.map(getLineStatus));
+  return (Object.keys(LINE_STATUS_LABELS) as LineStatus[])
+    .filter((s) => present.has(s))
+    .map((s) => ({ value: s, label: LINE_STATUS_LABELS[s] }));
+}
+
 /** データに存在するステータスだけを固定順で返す（タブごとに出るものが違うため） */
 export function getStatusFilterOptions(
   members: readonly AdminMemberRow[],
@@ -207,10 +258,28 @@ function matchesChips(selected: ReadonlySet<string>, value: string): boolean {
   return selected.size === 0 || selected.has(value);
 }
 
-/** カテゴリ内は OR、カテゴリ間（種別・学年・学部/学府・ステータス・検索語）は AND */
+/** 複数の値を持つカテゴリ用。選択した値のどれかを持っていれば一致とする */
+function matchesAnyChip(
+  selected: ReadonlySet<string>,
+  values: readonly string[],
+): boolean {
+  if (values.length === 0) return matchesChips(selected, UNSET);
+  return selected.size === 0 || values.some((v) => selected.has(v));
+}
+
+/** カテゴリ内は OR、カテゴリ間と検索語は AND */
 export function filterMembers(
   members: readonly AdminMemberRow[],
-  { query, types, years, faculties, statuses }: MemberFilters,
+  {
+    query,
+    types,
+    years,
+    faculties,
+    statuses,
+    interests,
+    line,
+    genders,
+  }: MemberFilters,
 ): AdminMemberRow[] {
   const q = query.trim().toLowerCase();
   return members.filter(
@@ -219,6 +288,9 @@ export function filterMembers(
       matchesChips(years, m.year || UNSET) &&
       matchesChips(faculties, m.faculty || UNSET) &&
       matchesChips(statuses, getMemberStatus(m)) &&
+      matchesAnyChip(interests, m.interests) &&
+      matchesChips(line, getLineStatus(m)) &&
+      matchesChips(genders, m.gender || UNSET) &&
       (!q || matchesQuery(m, q)),
   );
 }

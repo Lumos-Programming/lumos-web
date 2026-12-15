@@ -7,6 +7,9 @@ import {
   filterMembers,
   getActiveFilters,
   getFacultyFilterOptions,
+  getGenderFilterOptions,
+  getInterestFilterOptions,
+  getLineFilterOptions,
   getMemberStatus,
   getMemberTypeFilterOptions,
   getStatusFilterOptions,
@@ -109,6 +112,12 @@ const COLUMNS: ColumnDef[] = [
     defaultVisible: true,
     render: (r) =>
       r.faculty || <span className="text-muted-foreground">—</span>,
+  },
+  {
+    id: "gender",
+    label: "性別",
+    defaultVisible: false,
+    render: (r) => r.gender || <span className="text-muted-foreground">—</span>,
   },
   {
     id: "interests",
@@ -223,8 +232,7 @@ function FilterPanel({
 
   // カテゴリの並び順がボタンと適用中チップの並び順になる
   const facets = useMemo<Facet[]>(() => {
-    const statusOptions = getStatusFilterOptions(members);
-    return [
+    const all: Facet[] = [
       {
         key: "types",
         title: "種別",
@@ -241,17 +249,29 @@ function FilterPanel({
         title: "学部/学府",
         options: getFacultyFilterOptions(members),
       },
-      // 選択肢が1つ以下（退会済タブ）なら絞り込む意味がないので出さない
-      ...(statusOptions.length > 1
-        ? [
-            {
-              key: "statuses" as const,
-              title: "ステータス",
-              options: statusOptions,
-            },
-          ]
-        : []),
+      {
+        key: "genders",
+        title: "性別",
+        options: getGenderFilterOptions(members),
+      },
+      {
+        key: "interests",
+        title: "興味分野",
+        options: getInterestFilterOptions(members),
+      },
+      { key: "line", title: "LINE", options: getLineFilterOptions(members) },
+      {
+        key: "statuses",
+        title: "ステータス",
+        options: getStatusFilterOptions(members),
+      },
     ];
+    // データにある値だけを出すカテゴリは、選択肢が1つ以下（退会済タブの
+    // ステータスなど）なら絞り込む意味がないので出さない
+    const dataDriven: FacetKey[] = ["interests", "line", "statuses"];
+    return all.filter(
+      (f) => !dataDriven.includes(f.key) || f.options.length > 1,
+    );
   }, [members, filters.types]);
 
   const filtered = useMemo(

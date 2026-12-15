@@ -6,6 +6,9 @@ import {
   filterMembers,
   getActiveFilters,
   getFacultyFilterOptions,
+  getGenderFilterOptions,
+  getInterestFilterOptions,
+  getLineFilterOptions,
   getMemberStatus,
   getMemberTypeFilterOptions,
   getStatusFilterOptions,
@@ -37,6 +40,9 @@ const empty = {
   years: new Set<string>(),
   faculties: new Set<string>(),
   statuses: new Set<string>(),
+  interests: new Set<string>(),
+  line: new Set<string>(),
+  genders: new Set<string>(),
 };
 
 describe("getYearFilterOptions", () => {
@@ -250,6 +256,107 @@ describe("filterMembers with faculty and status", () => {
       statuses: new Set(["registered"]),
     };
     expect(ids(filterMembers(members, filters))).toEqual(["a"]);
+  });
+});
+
+describe("getInterestFilterOptions", () => {
+  it("lists only tags in use: presets in the selectable order, then custom tags", () => {
+    const options = getInterestFilterOptions([
+      row({ interests: ["自作キーボード", "Go"] }),
+      row({ interests: ["Go", "Python"] }),
+    ]);
+    expect(options.map((o) => o.value)).toEqual([
+      "Python",
+      "Go",
+      "自作キーボード",
+    ]);
+  });
+
+  it("adds 未設定 when some member has no interests", () => {
+    const options = getInterestFilterOptions([
+      row({ interests: ["Go"] }),
+      row({ interests: [] }),
+    ]);
+    expect(options).toEqual([
+      { value: "Go", label: "Go" },
+      { value: UNSET, label: "未設定" },
+    ]);
+  });
+});
+
+describe("getLineFilterOptions", () => {
+  it("lists only the link states present, in a fixed order", () => {
+    expect(
+      getLineFilterOptions([row({ hasLine: false }), row({ hasLine: true })]),
+    ).toEqual([
+      { value: "linked", label: "連携済" },
+      { value: "unlinked", label: "未連携" },
+    ]);
+    expect(getLineFilterOptions([row({ hasLine: false })])).toEqual([
+      { value: "unlinked", label: "未連携" },
+    ]);
+  });
+});
+
+describe("getGenderFilterOptions", () => {
+  it("lists the selectable genders, with 未設定 only when needed", () => {
+    expect(
+      getGenderFilterOptions([row({ gender: "女性" })]).map((o) => o.value),
+    ).toEqual(["男性", "女性", "その他"]);
+    // プロフィール編集で空文字として保存されることがある
+    expect(getGenderFilterOptions([row({ gender: "" })]).at(-1)).toEqual({
+      value: UNSET,
+      label: "未設定",
+    });
+  });
+});
+
+describe("filterMembers with interests, LINE and gender", () => {
+  const members = [
+    row({
+      discordId: "a",
+      interests: ["Go", "Python"],
+      hasLine: true,
+      gender: "女性",
+    }),
+    row({ discordId: "b", interests: ["Rust"], gender: "男性" }),
+    row({ discordId: "c", interests: [], hasLine: true, gender: "" }),
+    row({ discordId: "d", interests: ["Java"], gender: undefined }),
+  ];
+  const ids = (rows: AdminMemberRow[]) => rows.map((r) => r.discordId);
+
+  it("matches members who have any of the selected interests", () => {
+    const interests = new Set(["Python", "Rust"]);
+    expect(ids(filterMembers(members, { ...empty, interests }))).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("matches members without interests via 未設定", () => {
+    const interests = new Set(["Go", UNSET]);
+    expect(ids(filterMembers(members, { ...empty, interests }))).toEqual([
+      "a",
+      "c",
+    ]);
+  });
+
+  it("filters by LINE link state", () => {
+    expect(
+      ids(filterMembers(members, { ...empty, line: new Set(["linked"]) })),
+    ).toEqual(["a", "c"]);
+    expect(
+      ids(filterMembers(members, { ...empty, line: new Set(["unlinked"]) })),
+    ).toEqual(["b", "d"]);
+  });
+
+  it("filters by gender, including 未設定", () => {
+    const genders = new Set(["男性", UNSET]);
+    expect(ids(filterMembers(members, { ...empty, genders }))).toEqual([
+      "b",
+      "c",
+      "d",
+    ]);
   });
 });
 
