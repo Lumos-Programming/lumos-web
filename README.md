@@ -87,7 +87,7 @@ just dev
 
 ログインには Discord の認証情報が必要です。`.env.example` の値のままでは「メンバーログイン」を押してもログインできません。
 
-1. Discord で Shion さんに連絡し、開発用の値を受け取る
+1. Discord で Shion さんか Tomoya さんに連絡し、開発用の値を受け取る
 2. 受け取った値を `.env.local` に書く（`AUTH_DISCORD_ID`、`AUTH_DISCORD_SECRET`、`DISCORD_GUILD_ID` など。管理者の画面を開くには `ADMIN_ROLE_ID` も必要）
 3. `AUTH_SECRET` に `openssl rand -hex 32` の出力を書く
 4. `just dev` を止めて、もう一度起動する
