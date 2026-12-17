@@ -13,13 +13,11 @@ import {
   ExternalLink,
   LogOut,
   ShieldCheck,
-  UserCog,
-  BellRing,
-  RefreshCw,
-  CalendarClock,
-  Wrench,
 } from "lucide-react";
-import { isProduction } from "@/lib/env";
+import {
+  ADMIN_PORTAL_HREF,
+  getAdminPages,
+} from "@/components/admin/admin-pages";
 import { signOut } from "next-auth/react";
 import {
   Sidebar,
@@ -53,54 +51,23 @@ const NAV_ITEMS = [
   { href: "/internal/settings", icon: Settings, label: "設定" },
 ];
 
-const ADMIN_NAV_ITEMS = [
-  {
-    href: "/internal/admin",
-    icon: ShieldCheck,
-    label: "管理者ポータル",
-    exact: true,
-  },
-  {
-    href: "/internal/admin/members",
-    icon: UserCog,
-    label: "メンバー管理",
-    exact: false,
-  },
-  {
-    href: "/internal/admin/events",
-    icon: CalendarDays,
-    label: "イベント管理",
-    exact: false,
-  },
-  {
-    href: "/internal/admin/notifications",
-    icon: BellRing,
-    label: "登録案内通知",
-    exact: false,
-  },
-  {
-    href: "/internal/admin/role-sync",
-    icon: RefreshCw,
-    label: "Discordロール同期/付与",
-    exact: false,
-  },
-  {
-    href: "/internal/admin/role-assignment",
-    icon: CalendarClock,
-    label: "参加日時によるロール付与",
-    exact: false,
-  },
-  ...(!isProduction()
-    ? [
-        {
-          href: "/internal/admin/dev-tools",
-          icon: Wrench,
-          label: "開発者ツール",
-          exact: false,
-        },
-      ]
-    : []),
-];
+// 先頭に管理者ポータル、その下に管理者ポータルのカードと同じページを同じ順で並べる
+function getAdminNavItems() {
+  return [
+    {
+      href: ADMIN_PORTAL_HREF,
+      icon: ShieldCheck,
+      label: "管理者ポータル",
+      exact: true,
+    },
+    ...getAdminPages().map(({ href, icon, label }) => ({
+      href,
+      icon,
+      label,
+      exact: false,
+    })),
+  ];
+}
 
 interface AppSidebarProps {
   userName: string;
@@ -206,7 +173,7 @@ export function AppSidebar({
           <SidebarGroupLabel>管理</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {ADMIN_NAV_ITEMS.map((item, index) => {
+              {getAdminNavItems().map((item, index) => {
                 const isActive = isAdmin
                   ? item.exact
                     ? pathname === item.href

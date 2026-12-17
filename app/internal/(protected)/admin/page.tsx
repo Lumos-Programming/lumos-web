@@ -1,72 +1,7 @@
 import Link from "next/link";
-import { isProduction } from "@/lib/env";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Bell,
-  CalendarClock,
-  CalendarDays,
-  Newspaper,
-  Shield,
-  ShieldCheck,
-  Users,
-  Wrench,
-} from "lucide-react";
-
-const ADMIN_ACTIONS = [
-  {
-    href: "/internal/admin/members",
-    icon: Users,
-    label: "メンバー管理",
-    description: "登録メンバーの確認・編集を行います",
-    gradient: "from-blue-500 to-cyan-500",
-  },
-  {
-    href: "/internal/admin/news",
-    icon: Newspaper,
-    label: "お知らせ管理",
-    description: "Lumos公式のお知らせを作成・公開します",
-    gradient: "from-pink-500 to-rose-500",
-  },
-  {
-    href: "/internal/admin/events",
-    icon: CalendarDays,
-    label: "イベント管理",
-    description: "サークル内イベントを登録・編集します",
-    gradient: "from-violet-500 to-purple-500",
-  },
-  {
-    href: "/internal/admin/notifications",
-    icon: Bell,
-    label: "登録案内通知",
-    description: "未登録メンバーへDiscord DMを送信します",
-    gradient: "from-orange-500 to-amber-500",
-  },
-  {
-    href: "/internal/admin/role-sync",
-    icon: ShieldCheck,
-    label: "Discordロール同期/付与",
-    description: "登録情報をもとにロールを一括同期します",
-    gradient: "from-emerald-500 to-teal-500",
-  },
-  {
-    href: "/internal/admin/role-assignment",
-    icon: CalendarClock,
-    label: "参加日時によるロール付与",
-    description: "参加日時を指定して対象者にロールを付与します",
-    gradient: "from-purple-500 to-indigo-500",
-  },
-  ...(!isProduction()
-    ? [
-        {
-          href: "/internal/admin/dev-tools",
-          icon: Wrench,
-          label: "開発者ツール",
-          description: "開発環境用の管理・検証ツールを開きます",
-          gradient: "from-slate-500 to-zinc-600",
-        },
-      ]
-    : []),
-];
+import { Shield } from "lucide-react";
+import { getAdminPages } from "@/components/admin/admin-pages";
 
 export default async function AdminPage() {
   return (
@@ -88,7 +23,7 @@ export default async function AdminPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {ADMIN_ACTIONS.map(
+        {getAdminPages().map(
           ({ href, icon: Icon, label, description, gradient }, index) => (
             <Link
               key={href}
