@@ -3,7 +3,7 @@ import type {
   EnrollmentType,
   VisibilityLevel,
 } from "@/types/profile";
-import { GRADUATE_SCHOOLS } from "@/types/profile";
+import { GRADUATE_SCHOOLS, SCHOOL_YEARS_BY_MEMBER_TYPE } from "@/types/profile";
 
 export interface FormData {
   // Step 1
@@ -134,18 +134,18 @@ export function getSchoolYearOptions(
     case "学部生":
       return {
         label: "学年",
-        options: ["学部1年", "学部2年", "学部3年", "学部4年"],
+        options: [...SCHOOL_YEARS_BY_MEMBER_TYPE.学部生],
       };
     case "院生":
       return {
         label: "学年",
-        options: ["修士1年", "修士2年", "博士1年", "博士2年", "博士3年"],
+        options: [...SCHOOL_YEARS_BY_MEMBER_TYPE.院生],
       };
     case "その他":
       return {
         label: "在籍年数",
         note: "在籍した年数を選択してください",
-        options: ["1年目", "2年目", "3年目", "4年目", "5年目", "6年目"],
+        options: [...SCHOOL_YEARS_BY_MEMBER_TYPE.その他],
       };
     default:
       return { label: "学年", options: [] };

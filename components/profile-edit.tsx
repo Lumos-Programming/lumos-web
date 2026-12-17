@@ -8,6 +8,7 @@ import {
   useMemo,
   type ChangeEvent,
 } from "react";
+import { getCurrentFiscalYear } from "@/lib/date";
 import Image from "next/image";
 import { useSession, signOut } from "next-auth/react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -489,10 +490,7 @@ export default function ProfileEdit() {
               setHasUndergrad(false);
             }
           }
-          const fiscalYear =
-            new Date().getMonth() >= 3
-              ? new Date().getFullYear()
-              : new Date().getFullYear() - 1;
+          const fiscalYear = getCurrentFiscalYear();
           setYear(data.yearByFiscal?.[String(fiscalYear)] ?? "");
           setRole(data.role ?? "");
           if (data.discordId) setDiscordId(data.discordId);
@@ -688,11 +686,7 @@ export default function ProfileEdit() {
           ...(memberType !== "卒業生" && year
             ? {
                 yearByFiscal: {
-                  [String(
-                    new Date().getMonth() >= 3
-                      ? new Date().getFullYear()
-                      : new Date().getFullYear() - 1,
-                  )]: year,
+                  [String(getCurrentFiscalYear())]: year,
                 },
               }
             : {}),
@@ -1515,11 +1509,7 @@ export default function ProfileEdit() {
               (() => {
                 const { label, note, options } =
                   getSchoolYearOptions(memberType);
-                const now = new Date();
-                const fiscalYear =
-                  now.getMonth() >= 3
-                    ? now.getFullYear()
-                    : now.getFullYear() - 1;
+                const fiscalYear = getCurrentFiscalYear();
                 return (
                   <div className="space-y-1.5">
                     <Label>

@@ -54,6 +54,48 @@ export const GENDER_OPTIONS = ["男性", "女性", "その他"] as const;
 export const MEMBER_TYPES = ["学部生", "院生", "その他", "卒業生"] as const;
 export type MemberType = (typeof MEMBER_TYPES)[number];
 
+// 学年（yearByFiscal の値）として選択できる値。卒業生は学年を持たない。
+export const UNDERGRADUATE_YEARS = [
+  "学部1年",
+  "学部2年",
+  "学部3年",
+  "学部4年",
+] as const;
+export const GRADUATE_YEARS = [
+  "修士1年",
+  "修士2年",
+  "博士1年",
+  "博士2年",
+  "博士3年",
+] as const;
+// その他（科目等履修生など）は学年の代わりに在籍年数を選ぶ
+export const OTHER_MEMBER_YEARS = [
+  "1年目",
+  "2年目",
+  "3年目",
+  "4年目",
+  "5年目",
+  "6年目",
+] as const;
+export const SCHOOL_YEARS = [
+  ...UNDERGRADUATE_YEARS,
+  ...GRADUATE_YEARS,
+  ...OTHER_MEMBER_YEARS,
+] as const;
+export type SchoolYear = (typeof SCHOOL_YEARS)[number];
+
+// 種別ごとに選択できる学年。オンボーディング・プロフィール編集の選択肢と
+// 管理画面の学年フィルタが同じ対応関係を使う
+export const SCHOOL_YEARS_BY_MEMBER_TYPE: Record<
+  MemberType,
+  readonly SchoolYear[]
+> = {
+  学部生: UNDERGRADUATE_YEARS,
+  院生: GRADUATE_YEARS,
+  その他: OTHER_MEMBER_YEARS,
+  卒業生: [],
+};
+
 export const ENROLLMENT_TYPES = ["入学", "編入"] as const;
 export type EnrollmentType = (typeof ENROLLMENT_TYPES)[number];
 

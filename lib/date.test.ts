@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  getCurrentFiscalYear,
   formatBirthDate,
   getDateParts,
   getJstToday,
@@ -130,5 +131,22 @@ describe("daysUntilNextBirthday", () => {
     // 日数計算は UTC 基準の固定オフセットで行うため、境界月でも整数日になる
     const march = getJstToday(new Date("2026-03-01T00:00:00Z"));
     expect(daysUntilNextBirthday(birthDate("2001-03-31"), march)).toBe(30);
+  });
+});
+
+describe("getCurrentFiscalYear", () => {
+  it("returns the calendar year from April onward", () => {
+    expect(getCurrentFiscalYear(new Date("2026-05-15T03:00:00Z"))).toBe(2026);
+  });
+
+  it("returns the previous year in January to March", () => {
+    expect(getCurrentFiscalYear(new Date("2027-02-15T03:00:00Z"))).toBe(2026);
+  });
+
+  it("switches at April 1 in JST, not UTC", () => {
+    // 2027-03-31T15:30Z は JST で 4/1 00:30
+    expect(getCurrentFiscalYear(new Date("2027-03-31T15:30:00Z"))).toBe(2027);
+    // 2027-03-31T14:30Z は JST で 3/31 23:30
+    expect(getCurrentFiscalYear(new Date("2027-03-31T14:30:00Z"))).toBe(2026);
   });
 });

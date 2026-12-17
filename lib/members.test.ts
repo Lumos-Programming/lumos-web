@@ -1,6 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as firebaseAdmin from "firebase-admin";
-import { getMemberIdByGithubId } from "./members";
+import {
+  getMemberIdByGithubId,
+  profileToMember,
+  profileToMemberInternal,
+  type MemberDocument,
+} from "./members";
 
 if (!firebaseAdmin.apps.length) {
   firebaseAdmin.initializeApp({
@@ -55,5 +60,71 @@ describe("getMemberIdByGithubId", () => {
       .set({ githubId: "100", isSubAccount: true });
     await db().collection("members").doc("main").set({ githubId: "100" });
     expect(await getMemberIdByGithubId("100")).toBe("main");
+  });
+});
+
+// 学年はプロフィール編集で「年度（4月始まり）」をキーに yearByFiscal へ保存される。
+// 1〜3月は暦年と年度がずれるため、読み出し側も年度で引かないと学年が空になる。
+describe("year in profileToMember / profileToMemberInternal", () => {
+  const visibility = Object.fromEntries(
+    [
+      "studentId",
+      "nickname",
+      "lastName",
+      "firstName",
+      "faculty",
+      "currentOrg",
+      "birthDate",
+      "gender",
+      "bio",
+      "line",
+      "github",
+      "x",
+      "linkedin",
+      "discord",
+    ].map((k) => [k, "public"]),
+  );
+
+  function memberDoc(yearByFiscal: Record<string, string>): MemberDocument {
+    return {
+      discordUsername: "alice",
+      discordAvatar: "",
+      studentId: "",
+      nickname: "alice",
+      lastName: "山田",
+      firstName: "花子",
+      bio: "",
+      memberType: "学部生",
+      yearByFiscal,
+      visibility,
+    } as unknown as MemberDocument;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe.each([
+    ["profileToMember", profileToMember],
+    ["profileToMemberInternal", profileToMemberInternal],
+  ])("%s", (_name, toMember) => {
+    it("reads the current fiscal year's grade in May", () => {
+      vi.setSystemTime(new Date("2026-05-15T03:00:00Z"));
+      expect(toMember("alice", memberDoc({ "2026": "学部2年" })).year).toBe(
+        "学部2年",
+      );
+    });
+
+    it("still reads the current fiscal year's grade in February", () => {
+      // 2027年2月は2026年度。プロフィール編集はキー "2026" に保存している。
+      vi.setSystemTime(new Date("2027-02-15T03:00:00Z"));
+      expect(toMember("alice", memberDoc({ "2026": "学部2年" })).year).toBe(
+        "学部2年",
+      );
+    });
   });
 });
