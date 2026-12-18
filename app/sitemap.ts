@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listPublishedNews } from "@/lib/news";
+import { ALL_PROJECTS, getProjectPath } from "@/lib/projects";
 
 const BASE_URL = "https://lumos-ynu.jp";
 
@@ -24,5 +25,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "monthly",
   }));
 
-  return [...staticPages, ...newsPages];
+  const projectPages: MetadataRoute.Sitemap = ALL_PROJECTS.map((project) => ({
+    url: `${BASE_URL}${getProjectPath(project)}`,
+    priority: 0.5,
+    changeFrequency: "monthly",
+  }));
+
+  return [...staticPages, ...newsPages, ...projectPages];
 }
