@@ -20,7 +20,7 @@ jobs:
     name: Prepare PR context
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.actor != 'dependabot[bot]'
+    if: github.event.sender.type != 'Bot'
     permissions:
       pull-requests: read
       issues: read
