@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'Review target PR number'
+        description: "Review target PR number"
         required: true
         type: number
         # Enable after the manual smoke test. Gemini's existing workflow is unchanged.
