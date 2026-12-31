@@ -1,7 +1,7 @@
-import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Calendar, Tag } from "lucide-react";
+import { DetailEyecatch } from "@/components/detail-eyecatch";
 
 /** 見出しと本文の描画に必要なぶんだけ。プレビューは未保存の入力値を渡すので NewsArticle そのものではない */
 export type NewsArticleViewModel = {
@@ -57,15 +57,7 @@ export function NewsArticleBody({
   return (
     <>
       {article.image ? (
-        <div className="mb-8 rounded-lg overflow-hidden">
-          <Image
-            src={article.image}
-            alt={article.title}
-            width={1200}
-            height={600}
-            className="w-full object-contain max-h-96"
-          />
-        </div>
+        <DetailEyecatch src={article.image} alt={article.title} />
       ) : null}
 
       <div className="prose prose-lg dark:prose-invert max-w-none">
